@@ -472,16 +472,19 @@ final class LauncherController: NSObject {
             }
 
             let bestIDs = Set(best.map(\.id))
-            // 内置扩展的推荐（问 AI、网页搜索）在前，网页扩展的内容匹配在后。
-            // 输入本身是网址、文件名或快捷链接时不再推荐网页搜索
+            // 内置扩展的推荐（问 AI、网页搜索、搜索文件）和网页扩展的内容匹配，按设置里的顺序排列。
+            // 输入本身是网址、文件名或快捷链接时不再推荐网页搜索；算式不推荐搜索文件
             let builtinSuggestions = builtins.flatMap { $0.suggestions(for: text) }.filter { item in
-                if case .webSearch = item { return pinned.isEmpty }
-                return !bestIDs.contains(item.id)
+                switch item {
+                case .webSearch: return pinned.isEmpty
+                case .searchFiles: return answers.isEmpty && !bestIDs.contains(item.id)
+                default: return !bestIDs.contains(item.id)
+                }
             }
             let matched: [LauncherItem] = options.showSuggestions
-                ? builtinSuggestions + extensions.enabledFeatures
+                ? options.arrangeSuggestions(builtinSuggestions + extensions.enabledFeatures
                     .filter { !bestIDs.contains($0.id) && $0.matches(text) }
-                    .map { .feature($0, trigger: .match) }
+                    .map { .feature($0, trigger: .match) })
                 : []
 
             sections = answers + [ResultSection(title: L10n.t("section.best"), detail: nil, items: best)] + indexed + [
@@ -606,7 +609,7 @@ final class LauncherController: NSObject {
             openQuicklink(link, query: query)
         case .webSearch(let link, let query):
             openQuicklink(link, query: query)
-        case .searchFiles(let term):
+        case .searchFiles(let term, _):
             // 补上 file: 前缀，切到文件搜索（面板保持打开）
             searchField.stringValue = FileQuery.defaultPrefix + term
             search()

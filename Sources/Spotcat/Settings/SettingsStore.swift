@@ -93,6 +93,8 @@ final class SettingsStore: ObservableObject {
     private static let searchEngineKey = "defaultSearchEngine"
     private static let showRecentsKey = "showRecents"
     private static let showSuggestionsKey = "showSuggestions"
+    private static let suggestionOrderKey = "suggestionOrder"
+    private static let hiddenSuggestionsKey = "hiddenSuggestions"
     private static let autoCheckUpdatesKey = "autoCheckUpdates"
     private static let keepOpenKey = "keepOpen"
 
@@ -159,6 +161,20 @@ final class SettingsStore: ObservableObject {
     @Published var showSuggestions: Bool {
         didSet { saveSearchOption(showSuggestions, Self.showSuggestionsKey) }
     }
+    /// 「匹配推荐」的顺序（SuggestionKey 或功能 id）；不在里面的排在后面，内置的按默认顺序
+    @Published var suggestionOrder: [String] {
+        didSet {
+            UserDefaults.standard.set(suggestionOrder, forKey: Self.suggestionOrderKey)
+            onSearchOptionsChange?()
+        }
+    }
+    /// 不在「匹配推荐」里显示的条目
+    @Published var hiddenSuggestions: Set<String> {
+        didSet {
+            UserDefaults.standard.set(hiddenSuggestions.sorted(), forKey: Self.hiddenSuggestionsKey)
+            onSearchOptionsChange?()
+        }
+    }
     /// 常驻：启动器失去焦点时不隐藏
     @Published var keepOpen: Bool {
         didSet { UserDefaults.standard.set(keepOpen, forKey: Self.keepOpenKey) }
@@ -210,6 +226,8 @@ final class SettingsStore: ObservableObject {
         let defaults = UserDefaults.standard
         showRecents = defaults.object(forKey: Self.showRecentsKey) as? Bool ?? true
         showSuggestions = defaults.object(forKey: Self.showSuggestionsKey) as? Bool ?? true
+        suggestionOrder = defaults.stringArray(forKey: Self.suggestionOrderKey) ?? SuggestionKey.builtinDefaults
+        hiddenSuggestions = Set(defaults.stringArray(forKey: Self.hiddenSuggestionsKey) ?? [])
         keepOpen = defaults.bool(forKey: Self.keepOpenKey)
         autoCheckUpdates = defaults.object(forKey: Self.autoCheckUpdatesKey) as? Bool ?? true
         models = ModelsConfig.load()
@@ -342,6 +360,35 @@ final class SettingsStore: ObservableObject {
 
     func refreshLaunchAtLogin() {
         launchAtLoginStatus = SMAppService.mainApp.status
+    }
+
+    // MARK: - 匹配推荐
+
+    /// 按 suggestionOrder 排列 keys：已排过的在前；没排过的内置条目按默认顺序、功能按原顺序跟在后面
+    func orderedSuggestionKeys(_ keys: [String]) -> [String] {
+        let fallback = SuggestionKey.builtinDefaults
+        func rank(_ key: String) -> Int {
+            if let index = suggestionOrder.firstIndex(of: key) { return index }
+            if let index = fallback.firstIndex(of: key) { return suggestionOrder.count + index }
+            return suggestionOrder.count + fallback.count
+        }
+        return keys.enumerated()
+            .sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }
+            .map(\.element)
+    }
+
+    /// 去掉隐藏的，并按设置里的顺序排列
+    func arrangeSuggestions(_ items: [LauncherItem]) -> [LauncherItem] {
+        let visible = items.filter { $0.suggestionKey.map { !hiddenSuggestions.contains($0) } ?? true }
+        let order = orderedSuggestionKeys(visible.compactMap(\.suggestionKey))
+        return visible.sorted { a, b in
+            (a.suggestionKey.flatMap(order.firstIndex(of:)) ?? .max) < (b.suggestionKey.flatMap(order.firstIndex(of:)) ?? .max)
+        }
+    }
+
+    func resetSuggestions() {
+        suggestionOrder = SuggestionKey.builtinDefaults
+        hiddenSuggestions = []
     }
 
     // MARK: - 扩展启用状态

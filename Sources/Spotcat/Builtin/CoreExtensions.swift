@@ -34,7 +34,7 @@ final class ChatExtension: BuiltinExtension {
         [.chat(trigger: LauncherItem.chatKeyword(query) ? .keyword : .match)]
     }
 
-    /// 任意文本都可以直接问 AI，放在匹配推荐的第一位
+    /// 任意文本都可以直接问 AI
     func suggestions(for text: String) -> [LauncherItem] {
         [.chat(trigger: .match)]
     }
@@ -61,6 +61,11 @@ final class FilesExtension: BuiltinExtension {
 
     func pinnedItems(for text: String) -> [LauncherItem] {
         WebAddress.url(from: text) == nil && FileQuery.looksLikeFile(text) ? [.searchFiles(text)] : []
+    }
+
+    /// 任意输入都可以拿去搜文件（像文件名时已在最前面，由调用方去重）
+    func suggestions(for text: String) -> [LauncherItem] {
+        WebAddress.url(from: text) == nil ? [.searchFiles(text, compact: true)] : []
     }
 
     func item(forID id: String) -> LauncherItem? {

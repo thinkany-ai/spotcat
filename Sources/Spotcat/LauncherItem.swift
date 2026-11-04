@@ -53,8 +53,9 @@ enum LauncherItem {
     case quicklink(Quicklink, query: String?)
     /// 用默认搜索引擎搜索整段输入（出现在匹配推荐里）
     case webSearch(Quicklink, query: String)
-    /// 输入像文件名/路径时的「搜索文件：xxx」，进入 file 模式
-    case searchFiles(String)
+    /// 输入像文件名/路径时的「搜索文件：xxx」，进入 file 模式。
+    /// compact 时（出现在匹配推荐里）只显示「搜索文件」，格子里放得下
+    case searchFiles(String, compact: Bool = false)
     /// 内置扩展随输入给出的即时结果（如计算结果），显示为整行卡片
     case answer(BuiltinAnswer)
     /// 网页扩展通过 spotcat.search.setItems 提供的内容（如一条笔记）
@@ -72,6 +73,7 @@ enum LauncherItem {
         case .url(let url): return url.absoluteString
         case .quicklink(let link, let query): return link.resolvedURL(query: query)?.absoluteString
         case .webSearch(let link, let query): return link.resolvedURL(query: query)?.absoluteString
+        case .searchFiles(let term, compact: true): return L10n.t("files.searchFor", term)
         default: return nil
         }
     }
@@ -81,6 +83,17 @@ enum LauncherItem {
         switch self {
         case .file(let file): return file.url
         case .app(let app): return app.url
+        default: return nil
+        }
+    }
+
+    /// 在「匹配推荐」里的排序和开关用的 key（SettingsStore.suggestionOrder）
+    var suggestionKey: String? {
+        switch self {
+        case .chat: return SuggestionKey.chat
+        case .webSearch: return SuggestionKey.webSearch
+        case .searchFiles: return SuggestionKey.searchFiles
+        case .feature(let ref, _): return ref.id
         default: return nil
         }
     }
@@ -117,7 +130,8 @@ enum LauncherItem {
             guard let query, !query.isEmpty, link.acceptsQuery else { return link.name }
             return L10n.t("web.search", link.name, query)
         case .webSearch(let link, _): return L10n.t("web.searchWith", link.name)
-        case .searchFiles(let term):
+        case .searchFiles(_, compact: true): return L10n.t("command.searchFiles")
+        case .searchFiles(let term, _):
             return L10n.t(PathQuery.isPath(term) ? "files.browse" : "files.searchFor", term)
         case .answer(let answer): return answer.title
         case .indexed(let ref): return ref.item.title
@@ -135,4 +149,13 @@ enum LauncherItem {
         case .quicklink(let link, _): return SearchText.keys(for: link.name) + [link.keyword]
         }
     }
+}
+
+/// 「匹配推荐」里内置条目的 key；网页扩展的功能用功能 id（"ext:<扩展>/<功能>"）
+enum SuggestionKey {
+    static let chat = "chat"
+    static let webSearch = "webSearch"
+    static let searchFiles = "searchFiles"
+    /// 默认顺序，网页扩展的功能排在这些之后
+    static let builtinDefaults = [chat, webSearch, searchFiles]
 }

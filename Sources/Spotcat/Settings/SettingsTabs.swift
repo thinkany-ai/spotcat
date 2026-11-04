@@ -92,6 +92,10 @@ struct GeneralSettingsView: View {
                 Text(L10n.t("settings.results"))
             }
 
+            if store.showSuggestions {
+                SuggestionsSettingsSection(store: store, manager: .shared)
+            }
+
             Section(L10n.t("settings.window")) {
                 Toggle(isOn: $store.keepOpen) {
                     Text(L10n.t("settings.keepOpen"))
@@ -108,6 +112,111 @@ struct GeneralSettingsView: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+/// 「匹配推荐」里显示哪些条目、按什么顺序
+private struct SuggestionsSettingsSection: View {
+    @ObservedObject var store: SettingsStore
+    @ObservedObject var manager: ExtensionManager
+
+    private struct Entry: Identifiable {
+        let id: String
+        let title: String
+        let subtitle: String?
+        let icon: NSImage
+    }
+
+    /// 当前可能出现在匹配推荐里的条目（内置扩展或功能已停用的不列出）
+    private var entries: [Entry] {
+        var all: [Entry] = []
+        let enabled = Set(BuiltinExtensions.enabled.map(\.id))
+        if enabled.contains("builtin.chat") {
+            all.append(Entry(id: SuggestionKey.chat, title: L10n.t("chat.itemTitle"), subtitle: nil,
+                             icon: ExtensionIcon.symbolTile("bubble.left.and.bubble.right.fill", color: Theme.accentNSColor)))
+        }
+        if enabled.contains("builtin.quicklinks"), let engine = store.searchEngine {
+            all.append(Entry(id: SuggestionKey.webSearch, title: L10n.t("web.searchWith", engine.name), subtitle: nil,
+                             icon: ExtensionIcon.symbolTile("globe", color: .systemTeal)))
+        }
+        if enabled.contains("builtin.files") {
+            let icon = BuiltinCommand.searchFiles.icon
+            all.append(Entry(id: SuggestionKey.searchFiles, title: L10n.t("command.searchFiles"), subtitle: nil,
+                             icon: ExtensionIcon.symbolTile(icon.symbol, color: icon.color)))
+        }
+        for feature in manager.allFeatures where feature.hasMatchRules && store.isFeatureEnabled(feature) {
+            guard let ext = manager.owner(of: feature) else { continue }
+            all.append(Entry(id: feature.id, title: feature.feature.title,
+                             subtitle: ext.manifest.name == feature.feature.title ? nil : ext.manifest.name,
+                             icon: ExtensionIcon.image(for: ext, feature: feature.feature)))
+        }
+        let byID = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return store.orderedSuggestionKeys(all.map(\.id)).compactMap { byID[$0] }
+    }
+
+    var body: some View {
+        let entries = entries
+        Section {
+            ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                HStack(spacing: 10) {
+                    Image(nsImage: entry.icon)
+                        .resizable()
+                        .frame(width: 20, height: 20)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(entry.title)
+                        if let subtitle = entry.subtitle {
+                            Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer()
+                    Button {
+                        move(entries, from: index, by: -1)
+                    } label: {
+                        Image(systemName: "chevron.up")
+                    }
+                    .buttonStyle(.borderless)
+                    .disabled(index == 0)
+                    .help(L10n.t("settings.suggestions.moveUp"))
+                    Button {
+                        move(entries, from: index, by: 1)
+                    } label: {
+                        Image(systemName: "chevron.down")
+                    }
+                    .buttonStyle(.borderless)
+                    .disabled(index == entries.count - 1)
+                    .help(L10n.t("settings.suggestions.moveDown"))
+                    Toggle("", isOn: Binding(
+                        get: { !store.hiddenSuggestions.contains(entry.id) },
+                        set: { visible in
+                            if visible { store.hiddenSuggestions.remove(entry.id) } else { store.hiddenSuggestions.insert(entry.id) }
+                        }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                }
+            }
+        } header: {
+            HStack {
+                Text(L10n.t("section.matches"))
+                Spacer()
+                Button(L10n.t("settings.reset"), action: store.resetSuggestions)
+                    .buttonStyle(.link)
+                    .font(.callout)
+            }
+        } footer: {
+            SettingsFooter(L10n.t("settings.suggestions.footer"))
+        }
+    }
+
+    /// 把当前看到的完整顺序存下来，之后新增的条目排在后面
+    private func move(_ entries: [Entry], from index: Int, by offset: Int) {
+        var keys = entries.map(\.id)
+        let target = index + offset
+        guard keys.indices.contains(target) else { return }
+        keys.swapAt(index, target)
+        // 保留暂时不可用（扩展停用等）的条目原来的位置信息
+        store.suggestionOrder = keys + store.suggestionOrder.filter { !keys.contains($0) }
     }
 }
 
