@@ -47,13 +47,15 @@ struct BuiltinAnswer {
     let copyText: String
     /// 卡片图标，如颜色的色块；nil 时用扩展图标
     var icon: NSImage? = nil
+    /// ⌘↩ 复制结果并打开这个应用（如系统计算器），nil 时不支持；hint 显示在分区标题右侧
+    var companionApp: (url: URL, hint: String)? = nil
 
     /// 同一扩展的结果共用一个 id，输入变化时保持选中
     var id: String { "\(extensionID):answer" }
 }
 
 enum BuiltinExtensions {
-    /// 顺序即搜索结果里同类条目的顺序（如匹配推荐里 AI 对话在网页搜索之前）
+    /// 顺序即搜索结果里同类条目的顺序（匹配推荐的顺序另见 SettingsStore.suggestionOrder）
     static let all: [BuiltinExtension] = [
         Calculator(), ColorConverter(), ChatExtension(), FilesExtension(), QuicklinksExtension(), SpotcatCommandsExtension(),
     ]

@@ -310,6 +310,13 @@ final class LauncherController: NSObject {
                 return true
             }
             if self.activeHost == nil, self.chatView == nil {
+                // 计算结果：⌘↩ 复制并打开系统计算器
+                if event.keyCode == UInt16(kVK_Return), modifiers == .command, !self.isFileMode,
+                   case .answer(let answer)? = self.grid.selectedItem, let app = answer.companionApp {
+                    self.activate(.answer(answer))
+                    NSWorkspace.shared.openApplication(at: app.url, configuration: NSWorkspace.OpenConfiguration())
+                    return true
+                }
                 guard event.keyCode == UInt16(kVK_Return), modifiers == .command,
                       let url = self.isFileMode ? self.fileTree.selectedURL : self.grid.selectedItem?.fileURL else { return false }
                 self.hide()
@@ -437,7 +444,8 @@ final class LauncherController: NSObject {
             // 内置扩展的即时结果（如计算器）放在最前，↩ 直接复制
             let answers = builtins.flatMap { ext in
                 ext.answers(for: text).map { answer in
-                    ResultSection(title: ext.name, detail: L10n.t("answer.copyHint"), items: [.answer(answer)], layout: .wide)
+                    let appHint = answer.companionApp.map { " · " + $0.hint } ?? ""
+                    return ResultSection(title: ext.name, detail: L10n.t("answer.copyHint") + appHint, items: [.answer(answer)], layout: .wide)
                 }
             }
             // 网址、像文件名的输入、「关键词 内容」的快捷链接放在最前，↩ 直接打开。

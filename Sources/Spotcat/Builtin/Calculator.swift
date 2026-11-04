@@ -1,6 +1,6 @@
 import AppKit
 
-/// 计算器：输入算式（1+2*3、sqrt(2)、2^10、15%）或单位换算（10 km to mi、100f to c）时直接显示结果，↩ 复制
+/// 计算器：输入算式（1+2*3、sqrt(2)、2^10、15%）或单位换算（10 km to mi、100f to c）时直接显示结果，↩ 复制，⌘↩ 复制并打开系统计算器
 final class Calculator: BuiltinExtension {
     let id = "builtin.calculator"
     var name: String { L10n.t("calculator.name") }
@@ -16,14 +16,18 @@ final class Calculator: BuiltinExtension {
                 extensionID: id,
                 title: "\(result.display) \(conversion.target.symbol)",
                 subtitle: "\(NumberDisplay.format(conversion.value).display) \(conversion.source.symbol)",
-                copyText: result.plain
+                copyText: result.plain,
+                companionApp: Self.systemCalculator.map { ($0, L10n.t("answer.openCalculator")) }
             )]
         }
 
         guard let parsed = try? MathExpression.evaluate(text), parsed.hasOperation, parsed.value.isFinite else { return [] }
         let result = NumberDisplay.format(parsed.value)
-        return [BuiltinAnswer(extensionID: id, title: result.display, subtitle: text, copyText: result.plain)]
+        return [BuiltinAnswer(extensionID: id, title: result.display, subtitle: text, copyText: result.plain, companionApp: Self.systemCalculator.map { ($0, L10n.t("answer.openCalculator")) })]
     }
+
+    /// 系统计算器：⌘↩ 复制结果后打开，可以直接 ⌘V 接着算
+    private static let systemCalculator = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.calculator")
 
     /// 日期（2026-10-01）、电话号码（138-1234-5678）、版本号这类虽然能算，但显然不是想算
     private static let nonMathPattern = try! NSRegularExpression(pattern: #"^\d+([-/.])\d+\1\d+$"#)
