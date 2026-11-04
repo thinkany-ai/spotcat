@@ -27,7 +27,7 @@
 ## 功能
 
 - **应用**：模糊搜索，支持词首和缩写匹配（`vsc` → Visual Studio Code）、中文拼音（`wyy` → 网易云音乐），常用应用自动靠前。
-- **文件**：`file report` 或 `文件 report` 通过 Spotlight 索引搜索用户目录，按目录分组；支持通配符（`file *.dmg`、`douchat*.dmg`）和路径浏览 + Tab 补全（`file ~/Down` ⇥）。输入像文件名的内容时会推荐文件搜索。
+- **文件**：`file report`、`文件 report`，或像 Alfred 一样先输入空格（`␣report`），通过 Spotlight 索引搜索用户目录，按目录分组；支持通配符（`file *.dmg`、`douchat*.dmg`）和路径浏览 + Tab 补全（`file ~/Down` ⇥）。输入像文件名的内容时会推荐文件搜索。
 - **网页**：直接输入网址（`github.com`、`localhost:3000`）打开；快捷链接如 `gh spotcat`、`g 天气`；任意文字都可以用默认搜索引擎搜索。
 - **AI 对话**：在搜索框直接提问，或从扩展的结果带着上下文继续追问。流式输出、Markdown 渲染；自带 Key，支持 Anthropic 与任意 OpenAI 兼容服务商。
 - **扩展**：HTML/CSS/JS 编写，可通过关键词或内容（正则）触发。从插件市场安装 URL/Base64 编解码和多服务对照翻译（系统翻译、Google、AI）等扩展。
@@ -55,7 +55,7 @@
 | 输入 | 结果 |
 |---|---|
 | `cal` | 应用、扩展和指令 |
-| `file 发票` · `文件 *.pdf` · `file ~/Downloads/` | 文件搜索 / 路径浏览 |
+| `file 发票` · `␣发票` · `文件 *.pdf` · `file ~/Downloads/` | 文件搜索 / 路径浏览 |
 | `github.com` · `gh spotcat` · `bd 天气` | 打开网址或快捷链接 |
 | `%E4%BD%A0` · `SGVsbG8=` · 任意文字 | 匹配推荐：解码、翻译、AI 对话、网页搜索 |
 | `设置` / `settings` | 打开 Spotcat 设置 |

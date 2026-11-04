@@ -4,13 +4,16 @@ import AppKit
 enum FileQuery {
     private static let keywords = ["file", "文件"]
 
-    /// 以「关键词 + 空格」开头时返回要搜索的文件名（可能为空），否则返回 nil。
-    /// 只去掉开头的空白：刚输入 "file " 时就进入文件搜索
+    /// 以「关键词 + 空格」开头，或像 Alfred 一样以空格开头时，返回要搜索的文件名（可能为空），否则返回 nil。
+    /// 刚输入 "file " 或 " " 时就进入文件搜索
     static func term(in text: String) -> String? {
         let input = String(text.drop { $0.isWhitespace })
         for keyword in keywords {
             guard input.lowercased().hasPrefix(keyword), let next = input.dropFirst(keyword.count).first, next.isWhitespace else { continue }
             return String(input.dropFirst(keyword.count)).trimmingCharacters(in: .whitespaces)
+        }
+        if text.first?.isWhitespace == true {
+            return input.trimmingCharacters(in: .whitespaces)
         }
         return nil
     }
@@ -50,7 +53,8 @@ enum FileQuery {
     /// 输入框里 term 之前的部分（保留用户输入的前缀写法），用于 Tab 补全时改写 term
     static func prefixPart(of text: String) -> String? {
         guard let term = term(in: text) else { return nil }
-        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        // 只去掉结尾空白：开头的空格本身就是「文件搜索」前缀，要保留
+        let trimmed = String(text.reversed().drop { $0.isWhitespace }.reversed())
         return String(trimmed.dropLast(term.count))
     }
 }

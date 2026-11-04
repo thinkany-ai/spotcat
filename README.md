@@ -29,7 +29,7 @@ HTML/JS so anyone can write one.
 
 - **Apps** — fuzzy search with word-boundary and acronym matching (`vsc` → Visual Studio Code),
   pinyin for Chinese names (`wyy` → 网易云音乐), frequently used apps rank first.
-- **Files** — `file report` searches your home folder through the Spotlight index, grouped by
+- **Files** — `file report` (or just a leading space, like Alfred: `␣report`) searches your home folder through the Spotlight index, grouped by
   folder; wildcards (`file *.dmg`, `douchat*.dmg`) and path browsing with Tab completion
   (`file ~/Down` ⇥). Typing something that looks like a file name suggests a file search.
 - **Web** — type a URL (`github.com`, `localhost:3000`) to open it; quicklinks such as
@@ -64,7 +64,7 @@ Requires **macOS 13 Ventura** or later. System translation needs macOS 26.
 | Type | Result |
 |---|---|
 | `cal` | Apps, extensions and commands |
-| `file invoice` · `file *.pdf` · `file ~/Downloads/` | File search / path browsing |
+| `file invoice` · `␣invoice` · `file *.pdf` · `file ~/Downloads/` | File search / path browsing |
 | `github.com` · `gh spotcat` · `wiki cats` | Open a URL or a quicklink |
 | `%E4%BD%A0` · `SGVsbG8=` · any text | Suggestions: decode, translate, Ask AI, web search |
 | `settings` / `设置` | Open Spotcat settings |

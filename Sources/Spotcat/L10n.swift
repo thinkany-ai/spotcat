@@ -154,7 +154,7 @@ enum L10n {
         "files.pathDetail": "%d 项 · ⇥ 补全 · ↩ 打开 · ⌘↩ 在访达中显示",
         "files.missingDirectory": "目录不存在或无法访问",
         "files.noEntries": "没有匹配的条目",
-        "files.hint": "输入文件名搜索，如 file: report、file: *.dmg；或输入路径浏览，如 file: ~/Downloads/",
+        "files.hint": "输入文件名搜索，如 file report、file *.dmg（开头输入空格也可以）；或输入路径浏览，如 file ~/Downloads/",
 
         "menu.open": "打开 Spotcat（%@）",
         "menu.settings": "设置…",
@@ -442,7 +442,7 @@ enum L10n {
         "files.pathDetail": "%d items · ⇥ complete · ↩ open · ⌘↩ reveal in Finder",
         "files.missingDirectory": "Folder doesn't exist or can't be read",
         "files.noEntries": "No matching items",
-        "files.hint": "Type a file name, e.g. file: report or file: *.dmg — or a path, e.g. file: ~/Downloads/",
+        "files.hint": "Type a file name, e.g. file report or file *.dmg (or just start with a space) — or a path, e.g. file ~/Downloads/",
 
         "menu.open": "Open Spotcat (%@)",
         "menu.settings": "Settings…",
