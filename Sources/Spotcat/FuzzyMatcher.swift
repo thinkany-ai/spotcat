@@ -9,6 +9,13 @@ enum FuzzyMatcher {
         let n = lower.count
         let m = query.count
         guard m > 0, m <= n else { return nil }
+        // 大部分候选项连子序列都不是，先快速排除，不必分配数组跑 DP（debug 构建下尤其明显）
+        var next = 0
+        for char in lower where char == query[next] {
+            next += 1
+            if next == m { break }
+        }
+        guard next == m else { return nil }
 
         // 大小写转换改变长度时（极少见）放弃驼峰判断
         let canDetectCamel = original.count == n
